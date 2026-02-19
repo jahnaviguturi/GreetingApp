@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Greeting App Tests</title>
+    <!-- Styles (optional but good for visual debugging) -->
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+    <div id="test-output"
+        style="background: white; color: black; padding: 20px; position: fixed; top: 0; left: 0; width: 100%; z-index: 9999; max-height: 50vh; overflow: auto; font-family: monospace;">
+        <h1>Running Tests...</h1>
+        <ul id="results"></ul>
+    </div>
+
+    <!-- App Structure (Hidden visually or below test output) -->
+    <div id="app-container" style="margin-top: 300px;">
+        <div class="card glass">
+            <h1 class="title">Welcome</h1>
+            <div class="input-group">
+                <label for="nameInput" class="label">Enter Your Name</label>
+                <input type="text" id="nameInput" placeholder="Type your name here">
+            </div>
+            <button id="greetBtn" class="btn-primary">Greet</button>
+            <div id="greetingArea" class="greeting hidden">
+                <p id="greetingText"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mocks -->
+    <script>
+        window.confetti = function (opts) {
+            console.log("Mock Confetti called with", opts);
+            return Promise.resolve();
+        };
+        window.confetti.reset = function () {
+            console.log("Mock Confetti reset called");
+        };
+
+        // Test Harness
+        const results = document.getElementById('results');
+        function assert(condition, message) {
+            const li = document.createElement('li');
+            li.textContent = (condition ? "PASS: " : "FAIL: ") + message;
+            li.style.color = condition ? "green" : "red";
+            results.appendChild(li);
+            if (!condition) console.error("FAIL:", message);
+        }
+
+        function runTests() {
+            setTimeout(async () => {
+                try {
+                    // Test 1: UI Elements
+                    const input = document.getElementById('nameInput');
+                    const btn = document.getElementById('greetBtn');
+                    const greetingArea = document.getElementById('greetingArea');
+                    const greetingText = document.getElementById('greetingText');
+
+                    assert(input && btn && greetingArea && greetingText, "UI Elements exist");
+
+                    // Spy on Animations
+                    let animationCalled = false;
+                    const originalRunConfetti = window.Animations.runConfetti;
+                    const originalRunPopper = window.Animations.runPartyPopper;
+                    const originalRunBurst = window.Animations.runGlowingBurst;
+
+                    window.Animations.runConfetti = () => { animationCalled = true; console.log("Confetti Triggered"); };
+                    window.Animations.runPartyPopper = () => { animationCalled = true; console.log("Popper Triggered"); };
+                    window.Animations.runGlowingBurst = () => { animationCalled = true; console.log("Burst Triggered"); };
+
+                    // Test 2: Greet Logic
+                    input.value = "TestUser";
+                    btn.click(); // Trigger click
+
+                    // Check Greeting
+                    assert(greetingText.textContent === "Hello TestUser", "Greeting text is correct: 'Hello TestUser'");
+                    assert(!greetingArea.classList.contains('hidden'), "Greeting area is visible");
+
+                    // Check Animation Trigger
+                    assert(animationCalled, "An animation function was triggered");
+
+                    // Test 3: Empty Input
+                    input.value = "";
+                    const classList = input.classList;
+                    // Reset spy
+                    animationCalled = false;
+                    btn.click();
+
+                    assert(input.classList.contains('error-shake'), "Error shake class added on empty input");
+                    // Wait for timeout to remove shake (500ms in app.js)
+                    await new Promise(r => setTimeout(r, 600));
+                    assert(!input.classList.contains('error-shake'), "Error shake class removed after timeout");
+                    assert(!animationCalled, "Animation NOT triggered on empty input");
+
+                    // Signal Completion
+                    const doneEl = document.createElement('div');
+                    doneEl.id = 'tests-complete';
+                    doneEl.textContent = 'ALL TESTS COMPLETED';
+                    document.body.appendChild(doneEl);
+
+                } catch (e) {
+                    assert(false, "Exception during tests: " + e.message);
+                }
+            }, 100); // Wait for DOMContentLoaded listeners in app.js
+        }
+
+        window.addEventListener('load', runTests);
+    </script>
+
+    <!-- App Scripts -->
+    <script src="../js/animations.js"></script>
+    <script src="../js/app.js"></script>
+</body>
+
+</html>
